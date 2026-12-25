@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+use std::{collections::VecDeque, ops::Rem};
 
 advent_of_code::solution!(4);
 
@@ -99,6 +99,10 @@ impl Barcode {
         return true;
     }
 
+    pub fn get_i(&self, i: usize) -> Option<Colour> {
+        self.colours[i]
+    }
+
     pub fn get_colours(&self) -> Vec<Colour> {
         let mut result = Vec::with_capacity(6);
         if self.has_r { result.push(Colour::Red) }
@@ -112,6 +116,10 @@ impl Barcode {
 
     pub fn len(&self) -> usize {
         self.colours.len()
+    }
+
+    pub fn slice(&self, i: usize) -> Vec<Option<Colour>> {
+        self.colours[0..i].to_owned()
     }
 }
 
@@ -141,7 +149,30 @@ pub fn part_one(input: &str) -> Option<u64> {
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    None
+    let mut counter = 1;
+    let bc = Barcode::new(input.replace("\n", "").as_str());
+    if bc.get_colours().len() == 0 { return Some(1) }
+
+    'daloop: loop {
+        let mut inst_seq = bc.slice(counter);
+        if inst_seq.len() > bc.len() { panic!("oh shit") }
+
+        for i in 0..bc.len() {
+            let inst_i = i.rem(inst_seq.len());
+            if let Some(actual_colour) = bc.get_i(i) { // if ? we skip
+                if let Some(inst_colour) = inst_seq[inst_i] {
+                    if inst_colour != actual_colour {
+                        counter += 1;
+                        continue 'daloop;
+                    }
+                } else { // if instruction colour is any - we replace it with the first applicable colour
+                    inst_seq[inst_i] = Some(actual_colour);
+                }
+            }
+        }
+
+        return Some(counter as u64);
+    }
 }
 
 #[cfg(test)]
@@ -157,6 +188,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(29));
     }
 }
